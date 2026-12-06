@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>June Kim</title>
-  <meta name="description" content="June Kim, machine learning engineer working on AI photo editing.">
+  <meta name="description" content="June Kim, machine learning engineer working on generative image editing.">
   <link rel="icon" href="assets/img/avatar.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,8 +34,10 @@
       <h1>June Kim</h1>
       <p class="hero__role">Machine Learning Engineer · SNOW Corp.</p>
       <p>
-        Builds generative photo editing features at SNOW. Started in graphics, with AR camera effects at SNOW and
-        3D world-building tools at NAVER Z, before moving to machine learning.
+        I build generative image editing models for camera apps used by millions of people: object removal,
+        outpainting, background removal, and now makeup editing. I started in graphics, with AR camera effects at SNOW
+        and 3D world-building tools at NAVER Z. Graphics gave me control without realism; generative models give the
+        opposite, and I am most interested in how people can tell these models exactly what to change.
       </p>
       <p class="hero__links">
         <a href="assets/June_Kim_CV.pdf" target="_blank" rel="noopener">CV</a>
@@ -55,7 +57,7 @@
       <li><time>Nov 2026</time><span>Student abstract accepted to <b>AAAI-27</b> (Student Abstract and Poster Program) — <a href="distance-in-disguise/">project page</a>.</span></li>
       <li><time>Aug 2025</time><span>Started the online Master of Computer Science at <b>UIUC</b>.</span></li>
       <li><time>Aug 2023</time><span>Returned to <b>SNOW</b> as a machine learning engineer; moved into <b>SNOW AI Lab</b> in Aug 2024.</span></li>
-      <li><time>Apr 2022</time><span>Joined <b>NAVER Z</b> as a Unity developer on ZEPETO.</span></li>
+      <li><time>Apr 2022</time><span>Joined <b>NAVER Z</b> as a Unity client engineer on ZEPETO.</span></li>
       <li><time>Jun 2020</time><span>Joined <b>SNOW</b> full-time as an AR software engineer.</span></li>
       <li><time>Feb 2020</time><span>Graduated cum laude from <b>Chung-Ang University</b> (B.E. in Digital Imaging Engineering).</span></li>
       <li><time>Dec 2019</time><span>Started at <b>SNOW</b> as an AR development intern.</span></li>
@@ -80,7 +82,7 @@
         <h3>SNOW AI Lab <span>· Machine Learning Engineer</span></h3>
         <time>Aug 2024 – now</time>
       </div>
-      <p class="era__overview">Premium AI editing features for SNOW's camera apps, serving millions of requests a month. Built object removal and image expansion from prototype to launch.</p>
+      <p class="era__overview">Generative editing models behind SNOW's camera apps, used millions of times a month. I built object removal and outpainting from the first prototype to launch, serve the models on in-house GPU servers, and keep them current as better models come out.</p>
     </div>
 
     <!-- Generative Makeup: no media yet. Add a gallery row (before/after lips, tool screenshot) when available. -->
@@ -88,12 +90,12 @@
       <div class="project__body">
         <h4>Generative Makeup</h4>
         <p>
-          Trained a LoRA on a distilled FLUX-family model from a few before/after pairs to reproduce a lip-gloss effect.
+          A tool that lets designers make a new makeup effect on their own from a few before/after photos. It trains a LoRA on a distilled FLUX-family model, evaluates it, and deploys it to the app; lip and brow effects are in beta.
         </p>
         <p>
-          A LoRA trained on the base model lost most of the effect under the distilled four-step sampler; training at the sampler's own noise levels fixed it. Built a web tool where designers upload before/after pairs and get a trained effect back.
+          The hard part is whether a result looks good on the face, and designers judge that by color, texture, or volume. I reworked the loss many times to hold these together while keeping everything outside the made-up area unchanged, and added measures for the lip-shape and mouth changes that distance-to-target scores missed.
         </p>
-        <ul class="tags"><li>diffusion</li><li>LoRA</li><li>few-shot</li></ul>
+        <ul class="tags"><li>diffusion</li><li>LoRA</li><li>few-shot</li><li>evaluation</li></ul>
       </div>
     </article>
 
@@ -101,13 +103,10 @@
       <div class="project__body">
         <h4>AI Eraser</h4>
         <p>
-          Designed the object removal pipeline and built both of its services, segmentation and inpainting. Only the masked region is regenerated and blended back into the original.
+          Built object removal end to end, from the user's brush through segmentation and inpainting to the final blend into the original photo.
         </p>
         <p>
-          With a standard loss, the inpainting LoRA kept redrawing erased objects and shifting color at the mask boundary. Reweighting the loss over the mask and adding a term that keeps the outside unchanged reduced both.
-        </p>
-        <p>
-          Tested segmentation backbones of several sizes. A smaller one with bf16 and GPU-side preprocessing ran about 8&times; faster, but side-by-side quality checks sent it back to the larger one.
+          The model also changed pixels outside the brushed area, which left a visible seam after blending. Changing the inpainting model's loss and sampling schedule reduced those changes. A faint trace of the removed object still forms in the first steps of generation, and I am still working out why.
         </p>
         <ul class="tags"><li>diffusion</li><li>segmentation</li><li>LoRA</li><li>serving</li></ul>
       </div>
@@ -120,7 +119,7 @@
       <div class="project__body">
         <h4>AI Image Expansion</h4>
         <p>
-          Built image expansion from the first prototype to launch, moving the outpainting pipeline from a node-based prototype to production. Large expansions run in several passes.
+          Built outpainting from a node-based prototype to launch; large expansions run in several passes. The seam-quality metric we started with gave its best scores to blurred boundaries, so I replaced it.
         </p>
         <ul class="tags"><li>diffusion</li><li>LoRA</li></ul>
       </div>
@@ -133,10 +132,7 @@
       <div class="project__body">
         <h4>AI Cutout</h4>
         <p>
-          Added domain routing to background removal: a lightweight classifier sends each image to the base segmentation model or a domain-tuned adapter. In the weeks after launch, the feature's save rate and subscription conversion doubled.
-        </p>
-        <p>
-          Training and evaluation data comes from recurring failures in real user images, labeled by people.
+          Fine-tuned background removal on recurring failures from real user photos, labeled by people, and added a router that sends each image to the base model or a domain-tuned adapter. In the weeks after launch, the feature's save rate and subscription conversion doubled.
         </p>
         <ul class="tags"><li>segmentation</li><li>fine-tuning</li></ul>
       </div>
@@ -171,7 +167,7 @@
       <div class="project__body">
         <h4>Virtual Try-On</h4>
         <p>
-          Compared several open virtual try-on models. The best one labeled every top as "upper wear" and lost details like hoods; fine-tuning it with garment captions fixed that.
+          Compared several open virtual try-on models. The best one treated every top as "upper wear" and lost details like hoods, so I fine-tuned it with garment captions.
         </p>
       </div>
       <div class="gallery">
@@ -185,7 +181,7 @@
     <!-- ===== NAVER Z ===== -->
     <div class="era">
       <div class="era__head">
-        <h3>NAVER Z <span>· Unity Developer</span></h3>
+        <h3>NAVER Z <span>· Unity Client Engineer</span></h3>
         <time>Apr 2022 – Aug 2023</time>
       </div>
       <p class="era__overview">3D world-building tools for ZEPETO, an avatar social platform.</p>
@@ -216,7 +212,7 @@
         <h3>SNOW <span>· AR Software Engineer</span></h3>
         <time>Dec 2019 – Apr 2022</time>
       </div>
-      <p class="era__overview">Real-time AR camera effects in Lua and GLSL.</p>
+      <p class="era__overview">Real-time AR camera effects with face tracking, in Lua and GLSL.</p>
     </div>
 
     <article class="project">
@@ -268,7 +264,7 @@
         <div><b>Chung-Ang University</b> · B.E. in Digital Imaging Engineering, cum laude</div>
       </li>
       <li>
-        <div class="entries__meta">2011 – 2017</div>
+        <div class="entries__meta">2011 – 2016</div>
         <div><b>Chungbuk National University</b> · Civil Engineering, transferred to Chung-Ang</div>
       </li>
     </ul>
@@ -279,15 +275,15 @@
     <ul class="entries">
       <li>
         <div class="entries__meta">ML</div>
-        <div>PyTorch, Diffusers, FLUX-family diffusion, LoRA fine-tuning, ComfyUI, SAM-family and DIS segmentation</div>
+        <div>PyTorch, Diffusers, diffusion models, LoRA fine-tuning, ComfyUI, image segmentation</div>
       </li>
       <li>
         <div class="entries__meta">Serving</div>
-        <div>LitServe, BentoML, FastAPI, Docker</div>
+        <div>LitServe, BentoML, Triton, FastAPI, Docker, Kubernetes</div>
       </li>
       <li>
         <div class="entries__meta">Graphics</div>
-        <div>Unity, OpenCV, GLSL</div>
+        <div>Unity, GLSL, OpenCV</div>
       </li>
       <li>
         <div class="entries__meta">Languages</div>
