@@ -3,19 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>A Distance-to-Source Baseline and Residual Accuracy for Image-Editing Consistency Judges</title>
-  <meta name="description" content="A pick-the-output-closer-to-the-source rule ties a dedicated open consistency judge on EditReward-Bench; splitting accuracy by where the rule fails separates judges that aggregate accuracy does not. AAAI-27 Student Abstract.">
+  <title>A Source-Distance Baseline for Image-Editing Consistency Judges</title>
+  <meta name="description" content="How well can distance from the source image predict human preferences? We compare image-editing judges on three benchmarks and examine the pairs the distance rule gets wrong.">
   <meta name="author" content="June Kim">
-  <meta name="keywords" content="image editing, VLM judge, reward model, consistency, evaluation, residual accuracy">
-
+  <meta name="keywords" content="image editing, vision-language models, VLM-as-a-judge, reward models, consistency, residual accuracy">
+  <link rel="canonical" href="https://junekinns.github.io/distance-in-disguise/">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="A Distance-to-Source Baseline and Residual Accuracy for Image-Editing Consistency Judges">
-  <meta property="og:description" content="A distance-to-source baseline and residual accuracy for image-editing consistency judges. AAAI-27 Student Abstract.">
+  <meta property="og:title" content="A Source-Distance Baseline for Image-Editing Consistency Judges">
+  <meta property="og:description" content="How well can distance from the source image predict human preferences? We compare image-editing judges on three benchmarks and examine the pairs the distance rule gets wrong.">
   <meta property="og:url" content="https://junekinns.github.io/distance-in-disguise/">
   <meta property="og:image" content="https://junekinns.github.io/distance-in-disguise/static/teaser.png">
+  <meta property="og:image:alt" content="Judge accuracy on EditReward-Bench and VCReward-Bench, split by whether the source-distance rule agrees with human preferences.">
   <meta name="twitter:card" content="summary_large_image">
 
-  <meta name="citation_title" content="A Distance-to-Source Baseline and Residual Accuracy for Image-Editing Consistency Judges (Student Abstract)">
+  <meta name="citation_title" content="A Source-Distance Baseline for Image-Editing Consistency Judges (Student Abstract)">
   <meta name="citation_author" content="Kim, June">
   <meta name="citation_conference_title" content="AAAI Conference on Artificial Intelligence (Student Abstract and Poster Program)">
   <meta name="citation_publication_date" content="2027">
@@ -23,213 +24,206 @@
   <link rel="icon" href="../assets/img/avatar.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Noto+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bulma/0.9.4/css/bulma.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&amp;family=Noto+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <style>
     :root {
-      --ink: #1f2328;
-      --ink-2: #4a4f57;
-      --muted: #6b7079;
-      --surface: #ffffff;
-      --panel: #f5f5f4;
-      --accent: #13294b;
-      --venue: #e84a27;
-      --link: #2a78d6;
+      --ink: #20242c;
+      --muted: #545e6e;
+      --navy: #13294b;
+      --orange: #eb522f;
+      --link: #155fb4;
+      --line: #dce2e9;
+      --panel: #f5f7fa;
+      --title: 'Google Sans', 'Helvetica Neue', Arial, sans-serif;
     }
-    html, body { background: var(--surface); color: var(--ink); }
-    body { font-family: 'Noto Sans', sans-serif; }
-    a { color: var(--link); }
-    a:hover { color: #1c5cab; }
-
-    .publication-title { font-family: 'Google Sans', sans-serif; font-weight: 700; line-height: 1.2; color: var(--ink); }
-    .publication-title .subtitle-line { display: block; font-weight: 500; font-size: 0.62em; margin-top: 0.6rem; color: var(--ink-2); }
-    .publication-authors { font-family: 'Google Sans', sans-serif; color: var(--ink); }
-    .publication-authors a { color: var(--link) !important; }
-    .publication-authors a:hover { text-decoration: underline; }
-    .author-block { display: inline-block; margin: 0 0.4rem; }
-    .affil-logo { height: 1.15em; width: auto; vertical-align: -0.2em; margin-right: 0.35em; }
-
-    .venue-badge {
-      display: inline-block; margin-top: 0.9rem; padding: 0.3rem 0.95rem;
-      border-radius: 999px; background: var(--accent); color: #fff;
-      font-family: 'Google Sans', sans-serif; font-weight: 500; font-size: 1rem; letter-spacing: 0.01em;
-    }
-    .venue-badge .dot { display: inline-block; width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--venue); margin-right: 0.5em; vertical-align: 0.08em; }
-
-    .publication-links { margin-top: 1.4rem; }
-    .link-block { display: inline-block; margin: 0.25rem 0.2rem; }
-    .button.is-dark { background-color: #363636; }
-    .button.is-disabled { opacity: 0.5; pointer-events: none; cursor: not-allowed; }
-
-    .teaser { padding-top: 0.5rem; }
-    .teaser img { width: 100%; height: auto; display: block; border-radius: 6px; }
-    .teaser .caption { margin-top: 0.8rem; color: var(--ink-2); font-size: 0.98rem; text-align: center; }
-
-    .section .title.is-3 { font-family: 'Google Sans', sans-serif; color: var(--ink); }
-    .content.has-text-justified p { color: var(--ink); line-height: 1.7; }
-
-    .takeaways { list-style: none; margin: 0 !important; padding: 0; }
-    .takeaways li { position: relative; padding: 0.85rem 1rem 0.85rem 2.6rem; margin: 0 0 0.6rem !important; background: var(--panel); border-radius: 8px; line-height: 1.6; }
-    .takeaways li .n { position: absolute; left: 0.95rem; top: 0.85rem; font-family: 'Google Sans', sans-serif; font-weight: 700; color: var(--venue); }
-
-    .bibtex-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.8rem; }
-    .bibtex-header .title { margin: 0 !important; }
-    .copy-btn { border: 1px solid #d6d6d3; background: #fff; color: var(--ink-2); border-radius: 6px; padding: 0.35rem 0.8rem; cursor: pointer; font-size: 0.9rem; }
-    .copy-btn:hover { background: var(--panel); }
-    pre#bibtex { background: var(--panel); color: var(--ink); border-radius: 8px; padding: 1.1rem 1.2rem; font-size: 0.86rem; white-space: pre-wrap; word-break: break-word; }
-
-    .footer { background: var(--panel); padding: 2.5rem 1.5rem; }
-    .footer p { color: var(--muted); font-size: 0.9rem; }
-
-    @media (max-width: 768px) {
-      .hero-body, .section { padding-left: 16px; padding-right: 16px; }
-      .publication-title { font-size: 1.85rem !important; }
-      .publication-authors { font-size: 1.05rem !important; }
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: 24px; }
+    body { margin: 0; background: white; color: var(--ink); font: 16px/1.72 'Noto Sans', Arial, sans-serif; }
+    main, footer { width: min(100% - 48px, 984px); margin-inline: auto; }
+    h1, h2, h3, p, figure, pre { margin: 0; }
+    h1, h2, h3 { font-family: var(--title); line-height: 1.18; text-wrap: balance; }
+    h1 { font-size: clamp(2.15rem, 4.8vw, 3.15rem); letter-spacing: -0.035em; margin: 18px auto 16px; }
+    h2 { font-size: 2rem; letter-spacing: -0.024em; }
+    h3 { font-size: 1.35rem; letter-spacing: -0.01em; margin: 28px 0 9px; }
+    a { color: var(--link); text-decoration: none; text-underline-offset: 3px; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 3px solid var(--link); outline-offset: 4px; }
+    header { text-align: center; padding-block: 44px 32px; font-family: var(--title); }
+    .venue { display: inline-flex; align-items: center; gap: 9px; font-size: .96rem; font-weight: 500;
+      padding: 4px 16px; background: var(--navy); color: white; border-radius: 999px; }
+    .venue::before { content: ""; width: 8px; height: 8px; background: var(--orange); border-radius: 50%; }
+    .author { font-size: 1.38rem; font-weight: 500; }
+    .affiliations { display: flex; gap: 0 18px; flex-wrap: wrap; justify-content: center; font-size: 1.16rem; }
+    .affiliations img { height: 1.12em; width: auto; vertical-align: -.19em; margin-right: .3em; }
+    sup { font-size: .64em; line-height: 0; color: var(--muted); margin-inline: .16em; }
+    nav { display: flex; justify-content: center; gap: 24px; margin-block-start: 18px; }
+    nav a { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; line-height: 1.6; padding-block: 4px; }
+    nav a::after { content: ""; width: 5px; height: 5px; transform: rotate(45deg); border: solid currentColor; border-width: 0 1.5px 1.5px 0; }
+    .example { border-block: 1px solid var(--line); padding-block: 23px 26px; }
+    .instruction { text-align: center; font: 500 1.52rem/1.35 var(--title); letter-spacing: -.012em; margin-block-end: 18px; }
+    .instruction span { font: 600 .76rem/1.4 'Noto Sans', sans-serif; color: var(--muted); text-transform: uppercase;
+      margin-right: 9px; vertical-align: .2em; letter-spacing: .09em; }
+    .triptych { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+    .triptych img, .chart img { width: 100%; height: auto; display: block; }
+    .triptych a { display: block; cursor: zoom-in; }
+    .triptych img { border-radius: 6px; }
+    .triptych figcaption { margin-top: 8px; font: 500 1.05rem/1.55 var(--title); text-align: center; }
+    .triptych small { color: var(--muted); font: 400 .9rem/1.4 'Noto Sans', sans-serif; font-variant-numeric: tabular-nums; margin-left: 6px; }
+    .explain { margin: 18px auto 0; max-width: 790px; text-align: center; text-wrap: pretty; }
+    .credit, .note { color: var(--muted); font-size: .86rem; line-height: 1.6; margin-top: 10px; }
+    .credit { text-align: center; text-wrap: balance; }
+    .reading { max-width: 788px; margin: 44px auto; }
+    .reading > h2 { text-align: center; margin-bottom: 18px; }
+    .reading p { text-wrap: pretty; }
+    .chart { margin: 22px -6% 0; }
+    .chart figcaption { text-align: center; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: .94rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--line); }
+    th:first-child { text-align: left; }
+    thead th { color: var(--navy); background: var(--panel); font-size: .88rem; }
+    tbody th { font-weight: 500; }
+    tbody td:nth-child(3) { color: var(--navy); font-weight: 700; }
+    .bib-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+    button { font: 500 .95rem var(--title); color: var(--navy); border: 1px solid #c5ccd5; background: white; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+    button:hover { background: var(--panel); }
+    pre { padding: 18px 20px; border-radius: 7px; background: var(--panel); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .86rem; }
+    footer { padding: 22px 0 32px; color: var(--muted); font-size: .83rem; text-align: center; border-top: 1px solid var(--line); }
+    @media (max-width: 910px) { .chart { margin-inline: 0; } }
+    @media (max-width: 650px) {
+      main, footer { width: calc(100% - 32px); }
+      header { padding-block: 28px 20px; }
+      h1 { font-size: clamp(1.8rem, 7.35vw, 2.16rem); }
+      .author { font-size: 1.18rem; }
+      .affiliations { font-size: 1rem; }
+      nav { margin-top: 14px; gap: 18px; font-size: .92rem; }
+      .instruction { font-size: 1.28rem; }
+      .instruction span { display: block; margin: 0 auto 4px; font-size: .7rem; }
+      .triptych { gap: 6px; }
+      .triptych img { border-radius: 3px; }
+      .triptych figcaption { font-size: .95rem; margin-top: 6px; }
+      .triptych small { display: block; font-size: .76rem; margin-left: 0; }
+      .explain { text-align: left; margin-top: 14px; }
+      .credit { font-size: .8rem; }
+      .reading { margin-block: 32px; }
+      h2 { font-size: 1.7rem; }
+      h3 { font-size: 1.2rem; }
+      table { font-size: .8rem; line-height: 1.45; }
+      thead th { font-size: .75rem; }
+      th, td { padding: 9px 4px; }
+      tbody th { width: 30%; }
+      pre { padding: 14px; font-size: .78rem; }
     }
   </style>
 </head>
 <body>
-
-<section class="hero">
-  <div class="hero-body">
-    <div class="container is-max-desktop">
-      <div class="columns is-centered">
-        <div class="column has-text-centered">
-          <h1 class="title is-2 publication-title">
-            A Distance-to-Source Baseline and Residual Accuracy for Image-Editing Consistency Judges
-          </h1>
-
-          <div class="is-size-5 publication-authors" style="margin-bottom: 0.4rem;">
-            <span class="author-block"><a href="https://junekinns.github.io/" target="_blank" rel="noopener">June Kim</a><sup>1,2</sup></span>
-          </div>
-
-          <div class="is-size-5 publication-authors">
-            <span class="author-block"><sup>1</sup>University of Illinois Urbana-Champaign</span>
-            <span class="author-block"><sup>2</sup><img class="affil-logo" src="static/snow_logo.png" alt="SNOW logo">SNOW Corp.</span>
-          </div>
-
-          <div><span class="venue-badge"><span class="dot"></span>AAAI-27 Student Abstract</span></div>
-
-          <div class="publication-links">
-            <span class="link-block">
-              <a aria-disabled="true" tabindex="-1" class="button is-normal is-rounded is-dark is-disabled" title="Coming soon">
-                <span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper (soon)</span>
-              </a>
-            </span>
-            <span class="link-block">
-              <a aria-disabled="true" tabindex="-1" class="button is-normal is-rounded is-dark is-disabled" title="Coming soon">
-                <span class="icon"><i class="fas fa-file-lines"></i></span><span>Supplementary (soon)</span>
-              </a>
-            </span>
-            <span class="link-block">
-              <a aria-disabled="true" tabindex="-1" class="button is-normal is-rounded is-dark is-disabled" title="Coming soon">
-                <span class="icon"><i class="fas fa-image"></i></span><span>Poster (soon)</span>
-              </a>
-            </span>
-          </div>
-        </div>
-      </div>
+<main>
+  <header>
+    <div class="venue">AAAI-27 Student Abstract</div>
+    <h1>A Source-Distance Baseline for Image-Editing Consistency Judges</h1>
+    <p class="author"><a href="https://junekinns.github.io/">June Kim</a><sup>1,2</sup></p>
+    <div class="affiliations">
+      <span><sup>1</sup>University of Illinois Urbana-Champaign</span>
+      <span><sup>2</sup><img src="static/snow_logo.png" alt="">SNOW Corp.</span>
     </div>
-  </div>
-</section>
+    <nav aria-label="On this page">
+      <a href="#abstract">Abstract</a>
+      <a href="#findings">Key findings</a>
+      <a href="#BibTeX">BibTeX</a>
+    </nav>
+  </header>
 
-<section class="section teaser" style="padding-top: 0;">
-  <div class="container is-max-desktop">
-    <img src="static/teaser.png" alt="Grouped bar chart. On pairs where the source-distance rule is right, PVC-Judge, Claude Sonnet 5.5 and Gemini-3.8-Flash all reach 0.88 to 0.94. On residual pairs where the rule is wrong, PVC-Judge scores 0.44 on EditReward-Bench and 0.60 on VCReward-Bench, Claude Sonnet 5.5 0.57 and 0.62, and Gemini-3.8-Flash 0.72 and 0.73.">
-    <p class="caption">
-      Every judge is accurate where a source-distance rule is right and much less so where it is wrong.
-      Two API judges whose overall accuracy on EditReward-Bench differs by 1.3pp are 15pp apart on these <em>residual</em> pairs.
-    </p>
-  </div>
-</section>
-
-<section class="section">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-four-fifths">
-        <h2 class="title is-3">Abstract</h2>
-        <div class="content has-text-justified">
-          <p>
-            Judges that score whether an image edit preserved what it should not change (<em>consistency</em>) are validated by pairwise agreement with human preferences.
-            We add a baseline that two such benchmarks omit: <em>pick the output closer to the source</em>, computed with a frozen image encoder.
-            On EditReward-Bench this rule (0.787) is statistically indistinguishable from a dedicated open 8B judge (0.794) and above three other open judges; five of six newer encoders give the same result.
-            On all 3,506 pairs of VCReward-Bench the dedicated judge leads by 7.7pp, mostly on three reference-image tasks.
-            Splitting accuracy by whether the rule is right is more informative than aggregate accuracy: every judge we tested is far more accurate where the rule is right (0.73&ndash;0.94) than where it is wrong (0.44&ndash;0.77), and judges differ mainly on the latter.
-            On these <em>residual</em> pairs, two API judges whose overall accuracy differs by 1.3pp are 15pp apart.
-            One caveat limits the use of residual accuracy as a training target: on residual pairs the human consistency label usually coincides with the instruction-following label.
-          </p>
-        </div>
-      </div>
+  <section class="example" aria-labelledby="prompt">
+    <h2 class="instruction" id="prompt"><span>Edit request</span>“remove the freight train”</h2>
+    <div class="triptych">
+      <figure>
+        <a href="static/train-source.jpg"><img src="static/train-source.jpg" width="608" height="416" alt="A freight train fills the foreground of a rural railway scene."></a>
+        <figcaption>Source image</figcaption>
+      </figure>
+      <figure>
+        <a href="static/train-a.jpg"><img src="static/train-a.jpg" width="608" height="416" alt="The locomotive is gone, but several freight cars remain on the tracks."></a>
+        <figcaption>Edit A <small>Distance 0.437</small></figcaption>
+      </figure>
+      <figure>
+        <a href="static/train-b.jpg"><img src="static/train-b.jpg" width="608" height="416" alt="Empty railway tracks curve past the trees. The train is gone."></a>
+        <figcaption>Edit B <small>Distance 0.597</small></figcaption>
+      </figure>
     </div>
-  </div>
-</section>
+    <p class="explain">The distance rule picks <strong>A</strong> because it is closer to the source in DINOv2-B feature space, even though freight cars remain. Human raters preferred <strong>B</strong> for both preservation and prompt following. When the rule disagrees with the human preservation judgment, we call the example a <em>residual pair</em>.</p>
+    <p class="credit">Images from <a href="https://huggingface.co/datasets/EditScore/EditReward-Bench">EditReward-Bench</a> (Luo et al., 2026) · <a href="static/LICENSE-ERB.txt">Apache&nbsp;2.0</a></p>
+  </section>
 
-<section class="section" style="padding-top: 0;">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered">
-      <div class="column is-four-fifths">
-        <h2 class="title is-3 has-text-centered">Key Findings</h2>
-        <ul class="takeaways content">
-          <li><span class="n">1</span>A source-distance rule (DINOv2) is statistically tied with a dedicated open 8B consistency judge on EditReward-Bench (0.787 vs. 0.794). On VCReward-Bench the judge leads by 7.7pp, mostly on three reference-image tasks where the rule is near chance.</li>
-          <li><span class="n">2</span>Every judge we tested, open or API, is more accurate on pairs the rule gets right (0.73&ndash;0.94) than on residual pairs (0.44&ndash;0.77).</li>
-          <li><span class="n">3</span>Residual accuracy separates judges that aggregate accuracy does not: Gemini-3.8-Flash and Claude Sonnet 5.5 are 1.3pp apart overall but 15pp apart on residual pairs.</li>
-          <li><span class="n">4</span>On residual pairs the consistency winner is usually also the prompt-following winner (87% on labelled EditReward-Bench pairs). Check what residual labels measure before training on them.</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
+  <section class="reading" id="abstract">
+    <h2>Abstract</h2>
+    <p>Which of two image edits better preserves what should stay unchanged? We predict human preferences by picking the output closer to the source in a frozen encoder's feature space, without reading the instruction. On EditReward-Bench, this rule achieves 0.787 accuracy versus 0.794 for PVC-Judge, a dedicated 8B consistency judge. PVC-Judge leads by 7.7 percentage points on VCReward-Bench and 7.4 on EditReward-Compass. On each benchmark, every judge we evaluated scores higher on pairs the rule gets right than on those it gets wrong (<em>residual pairs</em>). On EditReward-Bench, Gemini-3.8-Flash leads Claude Sonnet 5.5 by 1.3 points overall and 15.0 on residual pairs, while Sonnet leads by 2.4 on the remaining pairs. On the 604 pairs with both labels, prompt-following and preservation preferences agree on 87% of residual pairs and 70% of the rest. We recommend reporting both conditional accuracies and checking what residual labels measure before using them for training.</p>
+  </section>
 
-<section class="section" id="BibTeX">
-  <div class="container is-max-desktop content">
-    <div class="bibtex-header">
-      <h2 class="title is-3">BibTeX</h2>
-      <button class="copy-btn" type="button" onclick="copyBib(this)"><i class="fas fa-copy"></i>&nbsp;Copy</button>
+  <section class="reading" id="findings">
+    <h2>Key findings</h2>
+    <h3>How far does source distance get us?</h3>
+    <p>On EditReward-Bench, the rule scores 700 out of 890 (78.7%). PVC-Judge gains 83 points on the pairs the rule misses but loses 76 on the pairs it gets right. That leaves PVC-Judge at 707 out of 890 (79.4%). The confidence interval for the gap includes zero. PVC-Judge has a larger lead on the other two benchmarks.</p>
+    <table aria-label="Accuracy advantage of PVC-Judge over the DINOv2-B rule, in percentage points" aria-describedby="ci-note">
+      <thead>
+        <tr><th scope="col">Benchmark</th><th scope="col">Pairs</th><th scope="col">Gap (pp)</th><th scope="col">95% CI (pp)</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">EditReward-<wbr>Bench</th><td>890</td><td>+0.8</td><td>−2.6 to +4.3</td></tr>
+        <tr><th scope="row">VCReward-<wbr>Bench</th><td>3,506</td><td>+7.7</td><td>+6.0 to +9.3</td></tr>
+        <tr><th scope="row">EditReward-<wbr>Compass</th><td>585</td><td>+7.4</td><td>+4.0 to +10.8</td></tr>
+      </tbody>
+    </table>
+    <p class="note" id="ci-note">Gaps are PVC-Judge accuracy minus rule accuracy in percentage points, calculated before rounding. Unadjusted 95% confidence intervals use 10,000 paired bootstrap draws over source–instruction units.</p>
+
+    <h3>Where do judges differ?</h3>
+    <p>Every judge we tested scored higher when the rule was right. In an exploratory comparison on EditReward-Bench, Gemini-3.8-Flash led Claude Sonnet 5.5 by 1.3 percentage points overall. On the 190 residual pairs, Flash led by <strong>15.0 points</strong>. On the other 700 pairs, Sonnet led by <strong>2.4 points</strong>.</p>
+    <figure class="chart">
+      <a href="static/teaser.png" aria-label="Open the full-size accuracy chart">
+        <img src="static/teaser.png" loading="lazy" width="2200" height="858" alt="Grouped bar chart. On pairs where the source-distance rule is right, PVC-Judge, Claude Sonnet 5.5 and Gemini-3.8-Flash all reach 0.88 to 0.94. On residual pairs where the rule is wrong, PVC-Judge scores 0.44 on EditReward-Bench and 0.60 on VCReward-Bench, Claude Sonnet 5.5 0.57 and 0.62, and Gemini-3.8-Flash 0.72 and 0.73.">
+      </a>
+      <figcaption class="note">Agreement with human preservation preferences, split by whether the source-distance rule was right. <a href="static/teaser.png">Enlarge chart</a></figcaption>
+    </figure>
+    <h3>What do residual labels reward?</h3>
+    <p>We matched preservation and prompt-following labels for 604 EditReward-Bench pairs. The two labels favored the same output on <strong>122 of 140 residual pairs (87%)</strong> and <strong>325 of 464 other pairs (70%)</strong>. One edit may genuinely do better at both, or raters may conflate the two criteria. Shared difficulty could also explain why judges struggle on the same pairs.</p>
+    <p style="margin-top: 12px">We recommend reporting accuracy on both subsets and checking what the labels reward before training on residual pairs.</p>
+  </section>
+
+  <section class="reading" id="BibTeX">
+    <div class="bib-head">
+      <h2>BibTeX</h2>
+      <button type="button" id="copy" aria-live="polite">Copy BibTeX</button>
     </div>
 <pre id="bibtex"><code>@inproceedings{kim2027distance,
-  title     = {A Distance-to-Source Baseline and Residual Accuracy for Image-Editing Consistency Judges (Student Abstract)},
+  title     = {A Source-Distance Baseline for Image-Editing Consistency Judges (Student Abstract)},
   author    = {Kim, June},
   booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
   year      = {2027}
 }</code></pre>
-  </div>
-</section>
+  </section>
+</main>
 
-<footer class="footer">
-  <div class="container">
-    <div class="columns is-centered">
-      <div class="column is-8">
-        <div class="content has-text-centered">
-          <p>
-            This page is adapted from the <a href="https://github.com/nerfies/nerfies.github.io" target="_blank" rel="noopener">Nerfies</a> project page template
-            (via the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank" rel="noopener">Academic Project Page Template</a>),
-            licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/" target="_blank">Creative Commons Attribution-ShareAlike 4.0 International License</a>.
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
+<footer>
+  <p>Adapted from the <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a> and
+    <a href="https://github.com/eliahuhorwitz/Academic-project-page-template">Academic Project Page</a> templates
+    (<a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).</p>
 </footer>
-
 <script>
-  function copyBib(btn) {
-    var text = document.getElementById('bibtex').innerText;
-    var done = function () {
-      var old = btn.innerHTML;
-      btn.innerHTML = '<i class="fas fa-check"></i>&nbsp;Copied';
-      setTimeout(function () { btn.innerHTML = old; }, 1600);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function () {});
-    } else {
-      var ta = document.createElement('textarea');
-      ta.value = text; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); done(); } catch (e) {}
-      document.body.removeChild(ta);
+  const button = document.querySelector('#copy');
+  const citation = document.querySelector('#bibtex code');
+  let reset;
+  button.addEventListener('click', async () => {
+    clearTimeout(reset);
+    try {
+      await navigator.clipboard.writeText(citation.textContent);
+      button.textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(citation);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      button.textContent = 'Selected — copy manually';
     }
-  }
+    reset = setTimeout(() => { button.textContent = 'Copy BibTeX'; }, 2500);
+  });
 </script>
 </body>
 </html>
