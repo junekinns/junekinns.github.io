@@ -4,16 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>A Source-Distance Baseline for Image-Editing Consistency Judges</title>
-  <meta name="description" content="How well can distance from the source image predict human preferences? We compare image-editing judges on three benchmarks and examine the pairs the distance rule gets wrong.">
+  <meta name="description" content="How well do image-editing judges predict human preferences when source distance fails? We study 13 judges, 16 distance rules and 4,981 edit pairs across three benchmarks.">
   <meta name="author" content="June Kim">
   <meta name="keywords" content="image editing, vision-language models, VLM-as-a-judge, reward models, consistency, residual accuracy">
   <link rel="canonical" href="https://junekinns.github.io/distance-in-disguise/">
   <meta property="og:type" content="article">
   <meta property="og:title" content="A Source-Distance Baseline for Image-Editing Consistency Judges">
-  <meta property="og:description" content="How well can distance from the source image predict human preferences? We compare image-editing judges on three benchmarks and examine the pairs the distance rule gets wrong.">
+  <meta property="og:description" content="How well do image-editing judges predict human preferences when source distance fails? We study 13 judges, 16 distance rules and 4,981 edit pairs across three benchmarks.">
   <meta property="og:url" content="https://junekinns.github.io/distance-in-disguise/">
-  <meta property="og:image" content="https://junekinns.github.io/distance-in-disguise/static/teaser.png">
-  <meta property="og:image:alt" content="Judge accuracy on EditReward-Bench and VCReward-Bench, split by whether the source-distance rule agrees with human preferences.">
+  <meta property="og:image" content="https://junekinns.github.io/distance-in-disguise/static/conditional-gaps.png">
+  <meta property="og:image:width" content="1888">
+  <meta property="og:image:height" content="992">
+  <meta property="og:image:alt" content="Flash leads Sonnet by 15.0, 10.7 and 10.0 percentage points on pairs where DINOv2-B disagrees with human preferences.">
   <meta name="twitter:card" content="summary_large_image">
 
   <meta name="citation_title" content="A Source-Distance Baseline for Image-Editing Consistency Judges (Student Abstract)">
@@ -34,6 +36,7 @@
       --link: #155fb4;
       --line: #dce2e9;
       --panel: #f5f7fa;
+      --rust: #ad3918;
       --title: 'Google Sans', 'Helvetica Neue', Arial, sans-serif;
     }
     * { box-sizing: border-box; }
@@ -56,15 +59,19 @@
     .affiliations { display: flex; gap: 0 18px; flex-wrap: wrap; justify-content: center; font-size: 1.16rem; }
     .affiliations img { height: 1.12em; width: auto; vertical-align: -.19em; margin-right: .3em; }
     sup { font-size: .64em; line-height: 0; color: var(--muted); margin-inline: .16em; }
-    nav { display: flex; justify-content: center; gap: 24px; margin-block-start: 18px; }
+    nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 24px; margin-block-start: 18px; }
     nav a { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; line-height: 1.6; padding-block: 4px; }
     nav a::after { content: ""; width: 5px; height: 5px; transform: rotate(45deg); border: solid currentColor; border-width: 0 1.5px 1.5px 0; }
-    .example { border-block: 1px solid var(--line); padding-block: 23px 26px; }
+    .scope { display: grid; grid-template-columns: repeat(4, 1fr); list-style: none; padding: 15px 0;
+      background: var(--panel); color: var(--muted); margin: 0; font: 500 1rem/1.3 var(--title); text-align: center; }
+    .scope li + li { border-left: 1px solid var(--line); }
+    .scope strong { display: block; font-size: 1.75rem; letter-spacing: -.025em; color: var(--navy); }
+    .example { border-bottom: 1px solid var(--line); padding-block: 26px; }
     .instruction { text-align: center; font: 500 1.52rem/1.35 var(--title); letter-spacing: -.012em; margin-block-end: 18px; }
     .instruction span { font: 600 .76rem/1.4 'Noto Sans', sans-serif; color: var(--muted); text-transform: uppercase;
       margin-right: 9px; vertical-align: .2em; letter-spacing: .09em; }
     .triptych { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
-    .triptych img, .chart img { width: 100%; height: auto; display: block; }
+    .triptych img { width: 100%; height: auto; display: block; }
     .triptych a { display: block; cursor: zoom-in; }
     .triptych img { border-radius: 6px; }
     .triptych figcaption { margin-top: 8px; font: 500 1.05rem/1.55 var(--title); text-align: center; }
@@ -75,27 +82,84 @@
     .reading { max-width: 788px; margin: 44px auto; }
     .reading > h2 { text-align: center; margin-bottom: 18px; }
     .reading p { text-wrap: pretty; }
-    .chart { margin: 22px -6% 0; }
-    .chart figcaption { text-align: center; }
+    .reading p + p { margin-top: 12px; }
+    details { margin-top: 14px; color: var(--muted); font-size: .92rem; }
+    summary { cursor: pointer; color: var(--link); font-weight: 500; }
+    details p { padding-top: 7px; }
+    .study { border-top: 1px solid var(--line); padding-top: 36px; }
     table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: .94rem; font-variant-numeric: tabular-nums; }
     th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--line); }
     th:first-child { text-align: left; }
     thead th { color: var(--navy); background: var(--panel); font-size: .88rem; }
     tbody th { font-weight: 500; }
-    tbody td:nth-child(3) { color: var(--navy); font-weight: 700; }
+    .baseline td:nth-child(3), .ranges td:last-child { color: var(--navy); font-weight: 700; }
+    .pilot td { font-weight: 700; color: var(--navy); }
+    .pilot td:last-child { color: var(--rust); }
+    .scores { width: min(100%, 936px); max-width: none; }
+    .scores > :is(p, details) { max-width: 788px; margin-inline: auto; }
+    .scores table { margin-top: 22px; }
+    .scores :is(th,td) { padding: 7px 10px; }
+    .scores thead th { text-align: center; }
+    .scores thead tr:last-child th { font-size: .82rem; text-align: right; font-weight: 500; }
+    .scores thead th:first-child[rowspan] { text-align: left; vertical-align: bottom; }
+    .scores [scope=colgroup], .scores tbody td:nth-child(2), .scores tbody td:nth-child(5),
+    .scores thead tr:last-child th:is(:first-child,:nth-child(4)) { border-left: 1px solid var(--line); }
+    .scores .reference { color: var(--muted); background: #fbfbfc; }
+    .scores tbody tr:hover { background-color: var(--panel); }
+    .scores td strong { color: var(--navy); }
+    .scores .api { border-top: 2px solid #bac5d4; }
+    .switch, .compact { display: none; }
+    /* Both series share a scale from -5 to +25 percentage points. */
+    .plot { font-variant-numeric: tabular-nums; font-size: .895rem; background: white; padding: 22px 0 0; }
+    .plot h4 { font: 600 1.18rem/1.35 var(--title); margin: 0; color: var(--navy); }
+    .plot .subtitle { font-size: .87rem; color: var(--muted); margin: 3px 0 12px; }
+    .series, .axis { display: grid; grid-template-columns: 8.1rem 1fr 11rem; align-items: center; gap: 20px; }
+    .axis { color: var(--muted); font-size: .77rem; }
+    .axis .ticks { display: flex; justify-content: space-between; position: relative; height: 22px; }
+    .ticks span { width: 0; display: flex; justify-content: center; }
+    .axis > :last-child, .estimate { text-align: right; white-space: nowrap; }
+    .dataset { padding: 8px 0 10px; border-top: 1px solid var(--line); }
+    .dataset h5 { font: 600 1rem/1.6 var(--title); margin: 0; }
+    .dataset small { font: 400 .8rem/1.4 'Noto Sans', sans-serif; color: var(--muted); margin-left: 5px; }
+    .series { --series: var(--navy); color: var(--series); }
+    .residual { --series: var(--rust); }
+    .series .label, .estimate b { font-weight: 600; }
+    .estimate span { display: inline-block; color: var(--muted); min-width: 7.7rem; }
+    .scale { position: relative; height: 32px; border-right: 1px solid var(--line);
+      background: linear-gradient(to right, var(--line) 1px, transparent 1px) 0 / calc(100% / 6) 100%; }
+    .scale::before { content: ""; position: absolute; left: calc(100% / 6); height: 100%; border-left: 1px solid #8591a1; }
+    .scale::after { content: ""; position: absolute; top: 50%; left: calc((var(--lo) + 5) * 100% / 30);
+      width: calc((var(--hi) - var(--lo)) * 100% / 30); height: 2px; transform: translateY(-50%); background: var(--series); }
+    .scale i { position: absolute; left: calc((var(--gap) + 5) * 100% / 30); top: 50%; transform: translate(-50%,-50%);
+      height: 10px; width: 10px; background: var(--series); border-radius: 50%; }
+    .residual .scale i { border-radius: 1px; }
     .bib-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
     button { font: 500 .95rem var(--title); color: var(--navy); border: 1px solid #c5ccd5; background: white; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
     button:hover { background: var(--panel); }
     pre { padding: 18px 20px; border-radius: 7px; background: var(--panel); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .86rem; }
     footer { padding: 22px 0 32px; color: var(--muted); font-size: .83rem; text-align: center; border-top: 1px solid var(--line); }
-    @media (max-width: 910px) { .chart { margin-inline: 0; } }
+    @media screen and (max-width: 820px) {
+      .scores table { margin-top: 10px; }
+      .switch { display: flex; margin: 18px 0 0; gap: 5px; padding: 4px; background: var(--panel); border-radius: 7px; }
+      .switch label { flex: 1; cursor: pointer; text-align: center; position: relative; }
+      .switch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
+      .switch span { display: block; font: 500 .91rem/1.4 var(--title); padding: 10px 0; border-radius: 5px; color: var(--navy); }
+      .switch input:checked + span { background: var(--navy); color: white; }
+      .switch input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }
+      .scores:has(#show-erb:checked) .vcr, .scores:has(#show-erb:checked) tbody td:nth-child(n+5),
+      .scores:has(#show-vcr:checked) .erb, .scores:has(#show-vcr:checked) tbody td:nth-child(-n+4) { display: none; }
+      .series, .axis { grid-template-columns: 7.4rem 1fr 10.5rem; gap: 14px; }
+    }
     @media (max-width: 650px) {
       main, footer { width: calc(100% - 32px); }
       header { padding-block: 28px 20px; }
       h1 { font-size: clamp(1.8rem, 7.35vw, 2.16rem); }
       .author { font-size: 1.18rem; }
       .affiliations { font-size: 1rem; }
-      nav { margin-top: 14px; gap: 18px; font-size: .92rem; }
+      nav { margin: 14px auto 0; gap: 4px 16px; font-size: .9rem; max-width: 385px; }
+      .scope { font-size: .82rem; grid-template-columns: 1fr 1fr; gap: 12px 0; padding: 12px 0; }
+      .scope li:nth-child(odd) { border-left: none; }
+      .scope strong { font-size: 1.42rem; }
       .instruction { font-size: 1.28rem; }
       .instruction span { display: block; margin: 0 auto 4px; font-size: .7rem; }
       .triptych { gap: 6px; }
@@ -110,8 +174,32 @@
       table { font-size: .8rem; line-height: 1.45; }
       thead th { font-size: .75rem; }
       th, td { padding: 9px 4px; }
-      tbody th { width: 30%; }
+      .scores :is(th,td) { padding: 8px 4px; }
+      .scores tbody th { width: 40%; overflow-wrap: anywhere; }
+      .scores thead tr:last-child th { font-size: .76rem; }
+      .ranges td { white-space: nowrap; }
+      .plot h4 { font-size: 1.07rem; }
+      .plot .subtitle { font-size: .81rem; }
+      .series { grid-template-columns: 1fr auto; gap: 3px 5px; font-size: .82rem; margin-top: 8px; }
+      .series .scale { grid-area: 2 / 1 / 3 / -1; height: 22px; }
+      .estimate span { min-width: 7rem; }
+      .axis { display: block; }
+      .axis > :first-child, .axis > :last-child { display: none; }
+      .axis .ticks, .series .scale { margin-inline: 12px; }
+      .dataset h5 { font-size: .96rem; }
+      .dataset small { font-size: .75rem; }
       pre { padding: 14px; font-size: .78rem; }
+    }
+    @media (max-width: 380px) {
+      .compact { display: inline; text-decoration: none; }
+      .expanded { display: none; }
+      .ranges :is(th, td) { padding-inline: 3px; }
+      .ranges { font-size: .76rem; }
+      .baseline td:last-child { white-space: nowrap; }
+      .affiliations { font-size: .94rem; }
+      .triptych figcaption { font-size: .86rem; }
+      .triptych small { font-size: .7rem; }
+      .switch span { font-size: .82rem; }
     }
   </style>
 </head>
@@ -128,9 +216,19 @@
     <nav aria-label="On this page">
       <a href="#abstract">Abstract</a>
       <a href="#findings">Key findings</a>
+      <a href="#scores">Judge scores</a>
+      <a href="#robustness">Robustness</a>
+      <a href="#pilot">Training pilot</a>
       <a href="#BibTeX">BibTeX</a>
     </nav>
   </header>
+
+  <ul class="scope" aria-label="Experimental scope">
+    <li><strong>3</strong> benchmarks</li>
+    <li><strong>4,981</strong> edit pairs</li>
+    <li><strong>13</strong> judges</li>
+    <li><strong>16</strong> distance rules</li>
+  </ul>
 
   <section class="example" aria-labelledby="prompt">
     <h2 class="instruction" id="prompt"><span>Edit request</span>“remove the freight train”</h2>
@@ -148,7 +246,7 @@
         <figcaption>Edit B <small>Distance 0.597</small></figcaption>
       </figure>
     </div>
-    <p class="explain">The distance rule picks <strong>A</strong> because it is closer to the source in DINOv2-B feature space, even though freight cars remain. Human raters preferred <strong>B</strong> for both preservation and prompt following. When the rule disagrees with the human preservation judgment, we call the example a <em>residual pair</em>.</p>
+    <p class="explain">The distance rule can reward under-editing. It picks <strong>A</strong> because that image is closer to the source in DINOv2-B feature space, even though freight cars remain. Human raters preferred <strong>B</strong> for both preservation and prompt following. We call a pair <em>residual</em> when the rule disagrees with the human preservation judgment.</p>
     <p class="credit">Images from <a href="https://huggingface.co/datasets/EditScore/EditReward-Bench">EditReward-Bench</a> (Luo et al., 2026) · <a href="static/LICENSE-ERB.txt">Apache&nbsp;2.0</a></p>
   </section>
 
@@ -159,9 +257,10 @@
 
   <section class="reading" id="findings">
     <h2>Key findings</h2>
+    <p>Our study covered 4,981 edit pairs across three benchmarks and <a href="#scores">13 judges</a>, including open Qwen models. We tested <a href="#robustness">16 distance rules</a> on two benchmarks and ran a <a href="#pilot">training pilot</a> with Qwen3-VL-4B.</p>
     <h3>How far does source distance get us?</h3>
     <p>On EditReward-Bench, the rule scores 700 out of 890 (78.7%). PVC-Judge gains 83 points on the pairs the rule misses but loses 76 on the pairs it gets right. That leaves PVC-Judge at 707 out of 890 (79.4%). The confidence interval for the gap includes zero. PVC-Judge has a larger lead on the other two benchmarks.</p>
-    <table aria-label="Accuracy advantage of PVC-Judge over the DINOv2-B rule, in percentage points" aria-describedby="ci-note">
+    <table class="baseline" aria-label="Accuracy advantage of PVC-Judge over the DINOv2-B rule, in percentage points" aria-describedby="ci-note">
       <thead>
         <tr><th scope="col">Benchmark</th><th scope="col">Pairs</th><th scope="col">Gap (pp)</th><th scope="col">95% CI (pp)</th></tr>
       </thead>
@@ -173,17 +272,151 @@
     </table>
     <p class="note" id="ci-note">Gaps are PVC-Judge accuracy minus rule accuracy in percentage points, calculated before rounding. Unadjusted 95% confidence intervals use 10,000 paired bootstrap draws over source–instruction units.</p>
 
+    <p>On VCReward-Bench, PVC-Judge led by <strong>27.6 pp</strong> on 487 pairs involving object, character or style references, and by <strong>4.5 pp</strong> on the other 18 tasks.</p>
+
     <h3>Where do judges differ?</h3>
-    <p>Every judge we tested scored higher when the rule was right. In an exploratory comparison on EditReward-Bench, Gemini-3.8-Flash led Claude Sonnet 5.5 by 1.3 percentage points overall. On the 190 residual pairs, Flash led by <strong>15.0 points</strong>. On the other 700 pairs, Sonnet led by <strong>2.4 points</strong>.</p>
-    <figure class="chart">
-      <a href="static/teaser.png" aria-label="Open the full-size accuracy chart">
-        <img src="static/teaser.png" loading="lazy" width="2200" height="858" alt="Grouped bar chart. On pairs where the source-distance rule is right, PVC-Judge, Claude Sonnet 5.5 and Gemini-3.8-Flash all reach 0.88 to 0.94. On residual pairs where the rule is wrong, PVC-Judge scores 0.44 on EditReward-Bench and 0.60 on VCReward-Bench, Claude Sonnet 5.5 0.57 and 0.62, and Gemini-3.8-Flash 0.72 and 0.73.">
-      </a>
-      <figcaption class="note">Agreement with human preservation preferences, split by whether the source-distance rule was right. <a href="static/teaser.png">Enlarge chart</a></figcaption>
+    <p>In an exploratory comparison, Gemini-3.8-Flash led Claude Sonnet 5.5 by 1.3 pp overall on EditReward-Bench (95% CI −1.1 to +3.8). The ranking depended on the subset. Sonnet led by 2.4 pp when the rule was correct, while Flash led by <strong>15.0 pp on residual pairs</strong>.</p>
+    <p>The ranking also reversed on VCReward-Bench. On EditReward-Compass, Flash scored higher on both subsets, with a larger lead on residual pairs.</p>
+    <figure aria-labelledby="gap-title">
+      <div class="plot">
+        <h4 id="gap-title">Flash leads on residual pairs across all three benchmarks</h4>
+        <p class="subtitle">Preservation accuracy gap in percentage points (Flash minus Sonnet). Lines show 95% confidence intervals.</p>
+        <div class="axis" aria-hidden="true">
+          <span>Subset</span>
+          <div class="ticks"><span>−5</span><span>0</span><span>+5</span><span>+10</span><span>+15</span><span>+20</span><span>+25</span></div>
+          <span>Gap [95% CI]</span>
+        </div>
+        <div class="dataset">
+          <h5>EditReward-Bench <small>190 residual pairs</small></h5>
+          <div class="series">
+            <span class="label">Rule correct</span>
+            <span class="scale" style="--gap:-2.4; --lo:-4.5; --hi:-0.3" aria-hidden="true"><i></i></span>
+            <span class="estimate"><b>−2.4</b> <span>[−4.5, −0.3]</span></span>
+          </div>
+          <div class="series residual">
+            <span class="label">Residual</span>
+            <span class="scale" style="--gap:15; --lo:7.1; --hi:22.3" aria-hidden="true"><i></i></span>
+            <span class="estimate"><b>+15.0</b> <span>[+7.1, +22.3]</span></span>
+          </div>
+        </div>
+        <div class="dataset">
+          <h5>VCReward-Bench <small>956 residual pairs</small></h5>
+          <div class="series">
+            <span class="label">Rule correct</span>
+            <span class="scale" style="--gap:-1.8; --lo:-2.8; --hi:-0.7" aria-hidden="true"><i></i></span>
+            <span class="estimate"><b>−1.8</b> <span>[−2.8, −0.7]</span></span>
+          </div>
+          <div class="series residual">
+            <span class="label">Residual</span>
+            <span class="scale" style="--gap:10.7; --lo:7.9; --hi:13.6" aria-hidden="true"><i></i></span>
+            <span class="estimate"><b>+10.7</b> <span>[+7.9, +13.6]</span></span>
+          </div>
+        </div>
+        <div class="dataset">
+          <h5>EditReward-Compass <small>135 residual pairs</small></h5>
+          <div class="series">
+            <span class="label">Rule correct</span>
+            <span class="scale" style="--gap:1.8; --lo:-0.3; --hi:4" aria-hidden="true"><i></i></span>
+            <span class="estimate"><b>+1.8</b> <span>[−0.3, +4.0]</span></span>
+          </div>
+          <div class="series residual">
+            <span class="label">Residual</span>
+            <span class="scale" style="--gap:10; --lo:4; --hi:16.2" aria-hidden="true"><i></i></span>
+            <span class="estimate"><b>+10.0</b> <span>[+4.0, +16.2]</span></span>
+          </div>
+        </div>
+      </div>
+      <figcaption class="note">Positive values favor Flash. Negative values favor Sonnet. <a href="static/conditional-gaps.png">Enlarge chart</a></figcaption>
     </figure>
     <h3>What do residual labels reward?</h3>
-    <p>We matched preservation and prompt-following labels for 604 EditReward-Bench pairs. The two labels favored the same output on <strong>122 of 140 residual pairs (87%)</strong> and <strong>325 of 464 other pairs (70%)</strong>. One edit may genuinely do better at both, or raters may conflate the two criteria. Shared difficulty could also explain why judges struggle on the same pairs.</p>
-    <p style="margin-top: 12px">We recommend reporting accuracy on both subsets and checking what the labels reward before training on residual pairs.</p>
+    <p>We matched preservation and prompt-following labels for 604 of the 890 EditReward-Bench pairs. The two labels favored the same output on <strong>122 of 140 residual pairs (87%)</strong> and <strong>325 of 464 other pairs (70%)</strong>.</p>
+    <p>In a post hoc analysis, those 122 pairs accounted for <strong>28 of the 28.5 score points</strong> separating Flash and Sonnet across all 190 residual pairs. One edit may genuinely do better at both tasks, or raters may conflate the two criteria. The scores alone cannot distinguish these explanations.</p>
+    <details>
+      <summary>How sensitive is the gap to label reversals?</summary>
+      <p>With predictions fixed, Flash scored 137.5 and Sonnet scored 109 on the 190 residual pairs. It would take at least 15 targeted label reversals to erase this gap if we kept the subset fixed, or 29 if we recomputed the subset after each reversal. These post hoc bounds tell us how much the comparison could change. They do not estimate how many labels are wrong.</p>
+    </details>
+  </section>
+
+  <section class="reading study scores" id="scores">
+    <h2>Judge scores</h2>
+    <p>We evaluated 13 judges on EditReward-Bench and nine on all four shards of VCReward-Bench. Every judge scored higher on pairs where DINOv2-B agreed with the human preservation label. Some pairs may be difficult for many judges, even if they use different visual cues.</p>
+    <div class="switch" role="group" aria-label="Choose a benchmark">
+      <label><input type="radio" id="show-erb" name="benchmark" checked><span>EditReward-Bench</span></label>
+      <label><input type="radio" id="show-vcr" name="benchmark"><span>VCReward-Bench</span></label>
+    </div>
+    <table aria-label="Preservation accuracy by judge, benchmark and DINOv2-B rule outcome" aria-describedby="score-note">
+      <colgroup span="1"></colgroup><colgroup span="3"></colgroup><colgroup span="3"></colgroup>
+      <thead>
+        <tr>
+          <th scope="col" rowspan="2">Method</th>
+          <th scope="colgroup" colspan="3" class="erb">EditReward-Bench</th>
+          <th scope="colgroup" colspan="3" class="vcr">VCReward-Bench</th>
+        </tr>
+        <tr>
+          <th class="erb" scope="col">Overall<br>890</th><th class="erb" scope="col">Rule correct<br>700</th><th class="erb" scope="col">Residual<br>190</th>
+          <th class="vcr" scope="col">Overall<br>3,506</th><th class="vcr" scope="col">Rule correct<br>2,550</th><th class="vcr" scope="col">Residual<br>956</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="reference"><th scope="row">DINOv2-B rule</th><td>0.787</td><td>1.000</td><td>0.000</td><td>0.727</td><td>1.000</td><td>0.000</td></tr>
+        <tr><th scope="row">Qwen3-VL-4B</th><td>0.699</td><td>0.737</td><td>0.558</td><td>0.700</td><td>0.734</td><td>0.609</td></tr>
+        <tr><th scope="row">Qwen3-VL-8B</th><td>0.720</td><td>0.788</td><td>0.471</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><th scope="row">EditScore-7B</th><td>0.724</td><td>0.774</td><td>0.537</td><td>0.624</td><td>0.673</td><td>0.493</td></tr>
+        <tr><th scope="row">FIRM-Edit-8B</th><td>0.722</td><td>0.744</td><td>0.639</td><td>0.679</td><td>0.715</td><td>0.580</td></tr>
+        <tr><th scope="row">PVC-Judge (8B)</th><td>0.794</td><td>0.891</td><td>0.437</td><td>0.804</td><td>0.882</td><td>0.596</td></tr>
+        <tr><th scope="row">Qwen3.8-27B</th><td>0.855</td><td>0.921</td><td>0.613</td><td>0.831</td><td>0.902</td><td>0.643</td></tr>
+        <tr class="api"><th scope="row">GPT-4.1</th><td>0.768</td><td>0.843</td><td>0.492</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><th scope="row">Gemini-3.1-Pro Preview</th><td>0.857</td><td>0.901</td><td>0.692</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><th scope="row">GPT-6.1 Sol</th><td>0.842</td><td>0.907</td><td>0.605</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><th scope="row">GPT-6.1 Terra</th><td>0.848</td><td>0.922</td><td>0.574</td><td>0.841</td><td>0.911</td><td>0.653</td></tr>
+        <tr><th scope="row">Claude Sonnet 5.5</th><td>0.858</td><td><strong>0.935</strong></td><td>0.574</td><td>0.836</td><td><strong>0.917</strong></td><td>0.621</td></tr>
+        <tr><th scope="row">Gemini-3.8-Flash</th><td>0.871</td><td>0.911</td><td>0.724</td><td>0.853</td><td>0.899</td><td>0.728</td></tr>
+        <tr><th scope="row">Gemini-4-Argon</th><td><strong>0.899</strong></td><td>0.933</td><td><strong>0.772</strong></td><td><strong>0.874</strong></td><td>0.915</td><td><strong>0.764</strong></td></tr>
+      </tbody>
+    </table>
+    <p class="note" id="score-note">Column headers give pair counts. Bold marks the highest judge accuracy in each column. A dash means the judge did not run on the full benchmark. The DINOv2-B rule defines both subsets.</p>
+    <details>
+      <summary>Judge types, scoring and input differences</summary>
+      <p>We compared three zero-shot Qwen models, PVC-Judge, two pointwise judges and seven API models. We showed pairwise judges both candidate orders and averaged their scores. EditScore and FIRM-Edit scored each output separately. Ties, missing responses and unparseable answers earned half credit.</p>
+      <p>The pointwise judges tied on 29–46% of pairs. In a post hoc check, using DINOv2-B to break ties put FIRM-Edit ahead of the rule alone by 1.6 pp on EditReward-Bench, 3.3 pp on VCReward-Bench and 5.6 pp on EditReward-Compass.</p>
+      <p>API results reflect queries from September through December 2026. The API, 27B and pointwise judges received resized JPEGs. On EditReward-Compass, the distance rules, PVC-Judge and Qwen3-VL-4B used dataset images resized to the source dimensions.</p>
+    </details>
+  </section>
+
+  <section class="reading study" id="robustness">
+    <h2>Robustness across distance rules</h2>
+    <p>Does the comparison depend on DINOv2-B? We redefined the residual pairs using each of <strong>16 distance rules</strong> on EditReward-Bench and VCReward-Bench. The pairs changed, but Flash led Sonnet on the residual pairs under every rule we tested.</p>
+    <table class="ranges" aria-label="Ranges of residual accuracy and accuracy gaps across 16 rules" aria-describedby="ranges-note">
+      <thead>
+        <tr><th scope="col">Dataset</th><th scope="col">Shared errors</th><th scope="col">PVC-Judge accuracy</th><th scope="col">Flash − Sonnet (pp)</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><span class="expanded">EditReward-<wbr>Bench</span><abbr class="compact" title="EditReward-Bench">ERB</abbr></th><td>52–84%</td><td>0.43–0.54</td><td>+8.9 to +21.1</td></tr>
+        <tr><th scope="row"><span class="expanded">VCReward-<wbr>Bench</span><abbr class="compact" title="VCReward-Bench">VCR</abbr></th><td>58–81%</td><td>0.58–0.64</td><td>+6.2 to +16.7</td></tr>
+      </tbody>
+    </table>
+    <p class="note" id="ranges-note">Shared errors measure the fraction of DINOv2-B errors that each of the other 15 rules also made. The last two columns give the minimum and maximum on each rule’s own residual pairs.</p>
+    <details>
+      <summary>Distance metrics, encoders and edit masks</summary>
+      <p>The reference rule uses cosine distance between mean-pooled DINOv2-B patch tokens. We also tested pixel L1 distance, LPIPS and five variants without cropping or with masks. On the two benchmarks above, we added eight encoders including DINOv3, SigLIP 2, DreamSim and Perception Encoder. We used eight distance rules on EditReward-Compass.</p>
+      <p>To approximate the edited region, we masked pixels where both outputs differed from the source by more than a threshold. At thresholds of 20, 40 and 60 on a 0–255 RGB scale, the masked DINOv2 rule scored 0.731, 0.739 and 0.748 on EditReward-Bench, and 0.724, 0.725 and 0.726 on VCReward-Bench. The corresponding unmasked scores at the same 448 × 448 resolution were 0.754 and 0.737.</p>
+    </details>
+  </section>
+
+  <section class="reading study" id="pilot">
+    <h2>Training pilot</h2>
+    <p>Could a judge improve overall while losing accuracy on residual pairs? We trained Qwen3-VL-4B with LoRA to prefer an edit over a perturbed copy. In a second training setup, we applied the same perturbation to the source and reversed the preference for half the training pairs.</p>
+    <table class="pilot" aria-label="Change in mean judge accuracy across three training seeds" aria-describedby="pilot-note">
+      <thead>
+        <tr><th scope="col">Evaluation set</th><th scope="col">Overall change</th><th scope="col">Residual change</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">EditReward-<wbr>Bench</th><td>+6.1 pp</td><td>−7.8 pp</td></tr>
+        <tr><th scope="row">VCReward-<wbr>Bench, shard 1</th><td>+6.5 pp</td><td>−3.8 pp</td></tr>
+      </tbody>
+    </table>
+    <p class="note" id="pilot-note">Mean change across three random seeds. The pilot used only one of the four VCReward-Bench shards.</p>
+    <p>In this pilot, the higher overall scores hid a drop in average residual accuracy. We recommend reporting accuracy on both subsets and checking what the labels reward before training on residual pairs.</p>
   </section>
 
   <section class="reading" id="BibTeX">
